@@ -115,8 +115,10 @@ export default function CashView() {
         v = await apiFetch<View>(`/api/cashflow/view?from=${from}&to=${to}`)
       }
       setView(v)
-      const pFrom = b && b.date < v.today ? b.date : v.today
       const t = new Date(`${v.today}T00:00:00Z`)
+      // desde o dia 1 do mês atual: o que já entrou no mês aparece na linha do mês (o saldo continua ancorado no informado)
+      const monthStart = iso(new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), 1)))
+      const pFrom = [b && b.date < v.today ? b.date : v.today, monthStart].sort()[0]
       const pTo = iso(new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 12, 0)))
       setProj(await apiFetch<View>(`/api/cashflow/view?from=${pFrom}&to=${pTo}`))
     } catch { toast.error('Erro ao carregar o caixa') }
@@ -177,10 +179,14 @@ export default function CashView() {
     const start = proj.balance ? (proj.balance.date < proj.today ? proj.balance.date : proj.today) : addDays(proj.today, -1)
     let bal = proj.balance?.value ?? 0
     const t = new Date(`${proj.today}T00:00:00Z`)
-    const rows: Array<{ key: string; label: string; inn: number; out: number; sim: number; end: number; need: number; needSales: number }> = []
+    const rows: Array<{ key: string; label: string; inn: number; out: number; sim: number; end: number; need: number; needSales: number; innDone: number; outDone: number }> = []
     for (let i = 0; i < 12; i++) {
       const d0 = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + i, 1)), key = iso(d0).slice(0, 7)
       const its = items.filter(x => x.date.slice(0, 7) === key && x.date > start)
+      // já realizado no mês até o dia do saldo informado (já está dentro do saldo; só para mostrar)
+      const done = items.filter(x => x.date.slice(0, 7) === key && x.date <= start && x.realized)
+      const innDone = done.filter(x => x.kind === 'in').reduce((acc, x) => acc + x.value, 0)
+      const outDone = done.filter(x => x.kind === 'out').reduce((acc, x) => acc + x.value, 0)
       const isSim = (x: Item) => x.category === 'SIMULACAO' || x.name.includes('Venda simulada')
       const inn = its.filter(x => x.kind === 'in' && !isSim(x)).reduce((acc, x) => acc + x.value, 0)
       const out = its.filter(x => x.kind === 'out' && !isSim(x)).reduce((acc, x) => acc + x.value, 0)
@@ -189,7 +195,7 @@ export default function CashView() {
       // falta vender: o que precisa entrar a mais para o saldo não ficar abaixo do colchão
       const need = Math.max(0, cushion - bal)
       if (need > 0) bal += need
-      rows.push({ key, label: `${MSHORT[d0.getUTCMonth()]}/${String(d0.getUTCFullYear()).slice(2)}`, inn, out, sim, end: bal - need, need, needSales: stats.avgCashPerSale > 0 ? Math.ceil(need / stats.avgCashPerSale) : 0 })
+      rows.push({ key, label: `${MSHORT[d0.getUTCMonth()]}/${String(d0.getUTCFullYear()).slice(2)}`, inn, out, sim, end: bal - need, need, needSales: stats.avgCashPerSale > 0 ? Math.ceil(need / stats.avgCashPerSale) : 0, innDone, outDone })
     }
     const totalNeed = rows.reduce((acc, r) => acc + r.need, 0)
     const minEnd = Math.min(...rows.map(r => r.end))
@@ -440,8 +446,14 @@ export default function CashView() {
                 {projection.rows.map(r => (
                   <tr key={r.key} style={{ borderTop: `1px solid ${C.bg}` }}>
                     <td style={{ padding: '8px 14px', fontWeight: 700, textTransform: 'capitalize' }}>{r.label}</td>
-                    <td style={{ ...num, padding: '8px 14px', textAlign: 'right' }}>{brl(r.inn)}</td>
-                    <td style={{ ...num, padding: '8px 14px', textAlign: 'right' }}>{brl(r.out)}</td>
+                    <td style={{ ...num, padding: '8px 14px', textAlign: 'right' }}>
+                      {brl(r.inn + r.innDone)}
+                      {r.innDone > 0 && <div style={{ fontSize: 11, color: C.mid, fontWeight: 400 }}>{brl(r.innDone)} recebido · {brl(r.inn)} a receber</div>}
+                    </td>
+                    <td style={{ ...num, padding: '8px 14px', textAlign: 'right' }}>
+                      {brl(r.out + r.outDone)}
+                      {r.outDone > 0 && <div style={{ fontSize: 11, color: C.mid, fontWeight: 400 }}>{brl(r.outDone)} pago · {brl(r.out)} a pagar</div>}
+                    </td>
                     {(sims.length || simInvest) ? <td style={{ ...num, padding: '8px 14px', textAlign: 'right' }}>{r.sim >= 0 ? '+' : ''}{brl(r.sim)}</td> : null}
                     <td style={{ ...num, padding: '8px 14px', textAlign: 'right', fontWeight: 700, color: r.end < cushion ? C.red : C.ink }}>{brl(r.end)}</td>
                     <td style={{ ...num, padding: '8px 14px', textAlign: 'right', color: r.need > 0 ? C.red : C.dim, fontWeight: r.need > 0 ? 700 : 400 }}>
