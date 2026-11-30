@@ -75,6 +75,8 @@ export default function OnboardingPage() {
   const [kf, setKf] = useState({ date: '', time: '10:00', owner: 'Giulliano' as 'Giulliano' | 'João', emails: '' })
   // e-mails do D0 já marcado (editar convidados)
   const [d0Emails, setD0Emails] = useState<{ id: string; meetingId: string; text: string; label?: string } | null>(null)
+  // reagendar D0/D1: muda a data no GOON e no Google (o Google avisa os convidados) e gera o convite novo
+  const [resched, setResched] = useState<{ id: string; meetingId: string; kind: 'd0' | 'd1'; date: string; time: string } | null>(null)
   const [showCreate, setShowCreate] = useState(false)
   const [clients, setClients] = useState<Array<{ id: string; companyName: string }>>([])
   const [newClientId, setNewClientId] = useState('')
@@ -310,6 +312,21 @@ export default function OnboardingPage() {
     } catch { toast.error('Erro ao salvar os e-mails') }
   }
 
+  async function saveResched(b: Board) {
+    if (!resched?.date || !resched.time) { toast.error('Escolha o dia e o horário'); return }
+    const K = MEET_KIND[resched.kind]
+    try {
+      const m = await apiFetch<{ date: string; meetLink?: string | null; googleSyncError?: string | null }>(`/api/meetings/${resched.meetingId}`, {
+        method: 'PATCH', body: JSON.stringify({ date: new Date(`${resched.date}T${resched.time}:00`).toISOString() }),
+      })
+      toast.success(`${K.label} reagendada. O Google avisou os convidados.`)
+      if (m.googleSyncError) toast.warning('Não atualizou no Google Agenda: ' + m.googleSyncError)
+      setResched(null)
+      setSentMsg({ company: b.client.companyName, title: `${K.label} reagendada`, text: meetingInviteText({ ...m, type: K.type, category: 'MENTORIA' }, b.client) })
+      load()
+    } catch { toast.error('Erro ao reagendar') }
+  }
+
   async function scheduleKickoff(b: Board) {
     if (!kf.date) { toast.error('Escolha o dia'); return }
     const K = MEET_KIND[kfKind]
@@ -468,6 +485,21 @@ export default function OnboardingPage() {
                 )
               })()}
 
+              {resched?.id === b.id && (
+                <div style={{ background: C.bg, border: `1px solid ${C.line}`, borderRadius: 8, padding: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div style={{ fontSize: 12, fontWeight: 700 }}>Reagendar a {MEET_KIND[resched.kind].label}</div>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <input type="date" value={resched.date} onChange={e => setResched({ ...resched, date: e.target.value })} style={{ ...inp, flex: 1 }} />
+                    <input type="time" value={resched.time} onChange={e => setResched({ ...resched, time: e.target.value })} style={{ ...inp, width: 84 }} />
+                  </div>
+                  <div style={{ fontSize: 11, color: C.mid }}>O mesmo evento muda de data no Google (o link do Meet continua o mesmo) e os convidados recebem o aviso.</div>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button onClick={() => saveResched(b)} style={{ ...btn, background: C.ink, color: '#fff', border: 'none', flex: 1 }}>Salvar nova data</button>
+                    <button onClick={() => setResched(null)} style={btn}>Cancelar</button>
+                  </div>
+                </div>
+              )}
+
               {d0Emails?.id === b.id && (
                 <div style={{ background: C.bg, border: `1px solid ${C.line}`, borderRadius: 8, padding: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <label style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: 11, color: C.mid }}>
@@ -523,6 +555,11 @@ export default function OnboardingPage() {
                   return (
                     <React.Fragment key={kind}>
                       {m.meetLink && <a href={m.meetLink} target="_blank" rel="noopener noreferrer" style={{ ...btn, textDecoration: 'none' }}>Meet da {L}</a>}
+                      <button onClick={() => {
+                        const d = new Date(m.date)
+                        const open = resched?.meetingId === m.id
+                        setResched(open ? null : { id: b.id, meetingId: m.id, kind, date: d.toLocaleDateString('en-CA'), time: d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) })
+                      }} style={btn}>Reagendar {L}</button>
                       <button onClick={() => setD0Emails({ id: b.id, meetingId: m.id, label: L, text: [...new Set([...(m.inviteClient && b.client.email ? [b.client.email] : []), ...(m.guestEmails ?? [])])].join(', ') || clientEmails(b).join(', ') })} style={btn}>E-mails da {L}</button>
                       <button onClick={() => setSentMsg({ company: b.client.companyName, title: `Convite da ${L}`, text: meetingInviteText({ date: m.date, type: MEET_KIND[kind].type, category: 'MENTORIA', meetLink: m.meetLink }, b.client) })} style={btn}>Convite da {L}</button>
                     </React.Fragment>
