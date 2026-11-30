@@ -306,7 +306,7 @@ export default function OnboardingPage() {
   async function saveD0Emails() {
     if (!d0Emails) return
     try {
-      await apiFetch(`/api/meetings/${d0Emails.meetingId}`, { method: 'PATCH', body: JSON.stringify({ inviteClient: false, guestEmails: splitEmails(d0Emails.text) }) })
+      await apiFetch(`/api/meetings/${d0Emails.meetingId}`, { method: 'PUT', body: JSON.stringify({ inviteClient: false, guestEmails: splitEmails(d0Emails.text) }) })
       toast.success(`Convite enviado para os e-mails da ${d0Emails.label ?? 'D0'}`)
       setD0Emails(null); load()
     } catch { toast.error('Erro ao salvar os e-mails') }
@@ -317,7 +317,7 @@ export default function OnboardingPage() {
     const K = MEET_KIND[resched.kind]
     try {
       const m = await apiFetch<{ date: string; meetLink?: string | null; googleSyncError?: string | null }>(`/api/meetings/${resched.meetingId}`, {
-        method: 'PATCH', body: JSON.stringify({ date: new Date(`${resched.date}T${resched.time}:00`).toISOString() }),
+        method: 'PUT', body: JSON.stringify({ date: new Date(`${resched.date}T${resched.time}:00`).toISOString() }),
       })
       toast.success(`${K.label} reagendada. O Google avisou os convidados.`)
       if (m.googleSyncError) toast.warning('Não atualizou no Google Agenda: ' + m.googleSyncError)
