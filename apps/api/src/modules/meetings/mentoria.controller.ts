@@ -139,4 +139,57 @@ export class MentoriaController {
     if (existing) await this.meetings.remove(existing.id, { fromMentoria: true })
     return { deleted: !!existing }
   }
+
+  /**
+   * Clientes ativos (contrato ativo no prazo, como o filtro "ativos" da aba Clientes) para o GOON 360
+   * manter uma marca por cliente, mesmo sem integração. tenantSlug: marca ligada no GOON 360, se houver.
+   */
+  @Get('clients')
+  async clients(@Headers('authorization') authorization: string) {
+    this.auth(authorization)
+    const now = new Date()
+    const [rows, links] = await Promise.all([
+      this.prisma.client.findMany({
+        where: { plans: { some: { status: 'ACTIVE', OR: [{ endDate: { gte: now } }, { endDate: null }] } } },
+        select: {
+          id: true, companyName: true, tradeName: true, cnpj: true, responsible: true, whatsapp: true, phone: true, email: true, segment: true, standby: true, mentorshipEnded: true,
+          plans: { where: { status: 'ACTIVE' }, orderBy: { startDate: 'desc' }, select: { startDate: true, endDate: true, product: { select: { name: true } }, mentors: { select: { mentorName: true } } } },
+        },
+        orderBy: { companyName: 'asc' },
+      }),
+      this.prisma.mentoriaTenantLink.findMany({ select: { tenantSlug: true, tenantName: true, clientId: true }, orderBy: { createdAt: 'asc' } }),
+    ])
+    // cliente com mais de uma marca ligada: vale a de nome mais parecido com o do cliente
+    const compact = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
+    const slugOf = new Map<string, string>()
+    for (const c of rows) {
+      const mine = links.filter(l => l.clientId === c.id)
+      const name = compact(c.companyName)
+      const best = mine.find(l => name.includes(compact(l.tenantName)) || compact(l.tenantName).includes(name)) ?? mine[0]
+      if (best) slugOf.set(c.id, best.tenantSlug)
+    }
+    return rows.map(({ plans, ...c }) => ({
+      ...c,
+      tenantSlug: slugOf.get(c.id) ?? null,
+      products: plans.map(p => p.product?.name).filter(Boolean),
+      startDate: plans.map(p => p.startDate).filter(Boolean).sort((a, b) => +a! - +b!)[0] ?? null,
+      endDate: plans.map(p => p.endDate).filter(Boolean).sort((a, b) => +b! - +a!)[0] ?? null,
+      mentors: [...new Set(plans.flatMap(p => p.mentors.map(m => m.mentorName)).filter(n => n && !/^ex-/i.test(n)))],
+    }))
+  }
+
+  /** Liga a marca do GOON 360 ao cliente daqui (a agenda passa a sair com o cliente certo). */
+  @Post('links')
+  async link(@Headers('authorization') authorization: string, @Body() dto: { tenantSlug: string; tenantName?: string | null; clientId: string }) {
+    this.auth(authorization)
+    if (!dto?.tenantSlug || !dto.clientId) return { linked: false }
+    const client = await this.prisma.client.findUnique({ where: { id: dto.clientId }, select: { id: true, companyName: true } })
+    if (!client) return { linked: false }
+    await this.prisma.mentoriaTenantLink.upsert({
+      where: { tenantSlug: dto.tenantSlug },
+      create: { tenantSlug: dto.tenantSlug, tenantName: dto.tenantName?.trim() || client.companyName, clientId: client.id },
+      update: { clientId: client.id, ...(dto.tenantName?.trim() ? { tenantName: dto.tenantName.trim() } : {}) },
+    })
+    return { linked: true }
+  }
 }
