@@ -86,6 +86,27 @@ export class GoogleCalendarService {
     }
   }
 
+  /**
+   * Transcrição ou anotações do Gemini anexadas ao evento (o Meet anexa ao fim da reunião). Lê o Doc pelo Drive,
+   * como o dono da agenda. Escopo separado (drive.readonly): sem ele autorizado na delegação, só esta leitura falha.
+   */
+  async meetingDoc(calendar: string, eventId: string): Promise<{ kind: 'transcricao' | 'anotacoes'; title: string; text: string } | null> {
+    type Att = { fileId?: string; title?: string; mimeType?: string }
+    const ev = await this.call<{ attachments?: Att[] }>(calendar, 'GET', `/calendars/primary/events/${encodeURIComponent(eventId)}?supportsAttachments=true`)
+    const docs = (ev.attachments ?? []).filter(a => a.fileId && a.mimeType === 'application/vnd.google-apps.document')
+    const pick =
+      docs.find(a => /transcri/i.test(a.title ?? '')) ? { a: docs.find(a => /transcri/i.test(a.title ?? ''))!, kind: 'transcricao' as const }
+      : docs.find(a => /gemini|anota|notes/i.test(a.title ?? '')) ? { a: docs.find(a => /gemini|anota|notes/i.test(a.title ?? ''))!, kind: 'anotacoes' as const }
+      : null
+    if (!pick) return null
+    const sa = this.account()!
+    const drive = new JWT({ email: sa.client_email, key: sa.private_key, scopes: ['https://www.googleapis.com/auth/drive.readonly'], subject: calendar })
+    const { token } = await drive.getAccessToken()
+    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(pick.a.fileId!)}/export?mimeType=text/plain`, { headers: { Authorization: `Bearer ${token}` } })
+    if (!res.ok) throw new Error(`Drive ${res.status}`)
+    return { kind: pick.kind, title: pick.a.title ?? '', text: await res.text() }
+  }
+
   /** E-mail da agenda do mentor (MentorCalendar.name, sem diferenciar maiúsculas). */
   async calendarFor(mentorName?: string | null): Promise<string | null> {
     if (!mentorName?.trim()) return null

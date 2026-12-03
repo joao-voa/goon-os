@@ -192,4 +192,37 @@ export class MentoriaController {
     })
     return { linked: true }
   }
+
+  /**
+   * Transcrição de um encontro, para o GOON 360 registrar sem upload. ref: id do encontro lá (espelhado aqui)
+   * ou "google:<id do evento>" (evento marcado direto no Google: procura nas agendas dos mentores).
+   */
+  @Get('meetings/:ref/transcript')
+  async transcript(@Headers('authorization') authorization: string, @Param('ref') ref: string) {
+    this.auth(authorization)
+    if (!this.gcal.enabled) return { ok: false, reason: 'Google Agenda não configurado no GOON OS.' }
+    let pairs: { calendar: string; eventId: string }[] = []
+    if (ref.startsWith('google:')) {
+      const cals = await this.prisma.mentorCalendar.findMany({ where: { isActive: true }, select: { email: true } })
+      pairs = cals.map(c => ({ calendar: c.email, eventId: ref.slice(7) }))
+    } else {
+      const m = await this.prisma.meeting.findFirst({
+        where: { OR: [{ externalSource: MENTORIA_SOURCE, externalId: ref }, { id: ref }] },
+        select: { googleEventId: true, googleCalendar: true },
+      })
+      if (m?.googleEventId && m.googleCalendar) pairs = [{ calendar: m.googleCalendar, eventId: m.googleEventId }]
+    }
+    if (!pairs.length) return { ok: false, reason: 'Reunião sem evento no Google Agenda.' }
+    let lastError: string | null = null
+    for (const p of pairs) {
+      try {
+        const doc = await this.gcal.meetingDoc(p.calendar, p.eventId)
+        if (doc) return { ok: true, ...doc }
+      } catch (e) {
+        lastError = (e as Error).message
+      }
+    }
+    if (lastError && /Drive|unauthorized|invalid_grant|403/i.test(lastError)) return { ok: false, reason: 'Sem permissão para ler o Drive (autorize drive.readonly na delegação do Google Admin).' }
+    return { ok: false, reason: 'A transcrição e as anotações ainda não estão anexadas ao evento.' }
+  }
 }
