@@ -395,13 +395,14 @@ export default function OnboardingPage() {
 
       {list.length === 0 && <div style={{ ...card, padding: 32, textAlign: 'center', color: C.dim, fontSize: 13 }}>Nenhum cliente aqui.</div>}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 12 }}>
+      {/* uma linha só, com rolagem lateral (cards lado a lado, sem quebrar para baixo) */}
+      <div style={{ display: 'flex', gap: 12, overflowX: 'auto', paddingBottom: 8, alignItems: 'flex-start', scrollSnapType: 'x proximity' }}>
         {list.map(b => {
           const pct = b.total ? b.doneCount / b.total : 0
           const color = b.productCode ? (PRODUCT_COLORS[b.productCode] ?? C.slate) : C.slate
           const wa = waLink(b.client.whatsapp || b.client.phone)
           return (
-            <div key={b.id} style={{ ...card, padding: 14, display: 'flex', flexDirection: 'column', gap: 10, opacity: b.inactive ? 0.75 : 1 }}>
+            <div key={b.id} style={{ ...card, padding: 14, display: 'flex', flexDirection: 'column', gap: 10, opacity: b.inactive ? 0.75 : 1, flex: '0 0 300px', minWidth: 0, scrollSnapAlign: 'start' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                 <div style={{ minWidth: 0 }}>
                   <a href={`/clients/${b.clientId}`} style={{ fontWeight: 700, fontSize: 14, color: C.ink, textDecoration: 'none' }}>{b.client.companyName}</a>
