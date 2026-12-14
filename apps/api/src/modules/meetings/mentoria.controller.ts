@@ -1,9 +1,9 @@
-import { Body, Controller, Delete, Get, Headers, Param, Post, Query, UnauthorizedException } from '@nestjs/common'
+import { Body, Controller, Delete, Get, Headers, Logger, Param, Post, Query, UnauthorizedException } from '@nestjs/common'
 import { timingSafeEqual } from 'crypto'
 import { PrismaService } from '../../prisma/prisma.service'
 import { GoogleCalendarService } from './google-calendar.service'
 import { MeetingsService } from './meetings.service'
-import { MENTORIA_SOURCE, fromMentoriaStatus } from './mentoria-bridge.service'
+import { MENTORIA_SOURCE, MentoriaBridgeService, fromMentoriaStatus } from './mentoria-bridge.service'
 
 const KIND_LABEL: Record<string, string> = { d1: 'D1', acompanhamento: 'Acompanhamento', encerramento: 'Encerramento' }
 
@@ -14,7 +14,8 @@ const KIND_LABEL: Record<string, string> = { d1: 'D1', acompanhamento: 'Acompanh
  */
 @Controller('api/integrations/mentoria')
 export class MentoriaController {
-  constructor(private prisma: PrismaService, private meetings: MeetingsService, private gcal: GoogleCalendarService) {}
+  private readonly log = new Logger('MentoriaController')
+  constructor(private prisma: PrismaService, private meetings: MeetingsService, private gcal: GoogleCalendarService, private bridge: MentoriaBridgeService) {}
 
   private auth(header?: string) {
     const secret = process.env.MENTORIA_SYNC_SECRET
@@ -200,6 +201,42 @@ export class MentoriaController {
   @Get('meetings/:ref/transcript')
   async transcript(@Headers('authorization') authorization: string, @Param('ref') ref: string) {
     this.auth(authorization)
+    return this.findTranscript(ref)
+  }
+
+  /**
+   * Motor de transcrições (cron do Vercel): pergunta ao GOON 360 quais encontros já passaram sem transcrição,
+   * busca o documento anexado ao evento do Google e entrega lá. Sem achar, tenta de novo na próxima rodada
+   * (o GOON 360 só lista os dos últimos 14 dias). Auth: Bearer CRON_SECRET (o Vercel manda no cron).
+   */
+  @Get('cron/transcripts')
+  async cronTranscripts(@Headers('authorization') authorization: string) {
+    const secret = process.env.CRON_SECRET
+    const got = authorization?.replace(/^Bearer\s+/i, '') ?? ''
+    if (!secret || got.length !== secret.length || !timingSafeEqual(Buffer.from(got), Buffer.from(secret))) {
+      throw new UnauthorizedException()
+    }
+    if (!this.bridge.enabled || !this.gcal.enabled) return { skipped: 'integração desligada' }
+    const items = await this.bridge.pendingTranscripts()
+    const started = Date.now()
+    const out = { pending: items.length, delivered: 0, missing: 0, errors: [] as string[] }
+    for (const it of items) {
+      // a função tem 60s: para antes e deixa o resto para a próxima rodada
+      if (Date.now() - started > 45_000) break
+      try {
+        const r = await this.findTranscript(it.ref)
+        if (!r.ok) { out.missing++; continue }
+        await this.bridge.deliverTranscript(it.id, r.text, r.kind)
+        out.delivered++
+      } catch (e) {
+        out.errors.push(`${it.id}: ${(e as Error).message}`)
+      }
+    }
+    if (out.delivered || out.errors.length) this.log.log(`transcrições: ${JSON.stringify(out)}`)
+    return out
+  }
+
+  private async findTranscript(ref: string): Promise<{ ok: true; kind: string; title: string; text: string } | { ok: false; reason: string }> {
     if (!this.gcal.enabled) return { ok: false, reason: 'Google Agenda não configurado no GOON OS.' }
     let pairs: { calendar: string; eventId: string }[] = []
     if (ref.startsWith('google:')) {

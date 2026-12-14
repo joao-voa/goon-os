@@ -69,6 +69,18 @@ export class MentoriaBridgeService {
     }
   }
 
+  /** Encontros do GOON Mentoria que já passaram sem transcrição (ref: id da reunião aqui ou "google:<id>"). */
+  async pendingTranscripts(): Promise<{ id: string; ref: string }[]> {
+    if (!this.cfg) return []
+    const r = await this.call('GET', '/api/integrations/goonos/transcripts')
+    return Array.isArray(r.items) ? (r.items as { id: string; ref: string }[]) : []
+  }
+
+  /** Entrega a transcrição achada no Google; lá grava, marca realizado e lê com IA. */
+  async deliverTranscript(id: string, text: string, kind: string) {
+    return this.call('POST', '/api/integrations/goonos/transcripts', { id, text, kind })
+  }
+
   /** Reunião excluída no GOON OS -> exclui o encontro lá. */
   async remove(m: { externalSource: string | null; externalId: string | null }) {
     if (!this.cfg || m.externalSource !== MENTORIA_SOURCE || !m.externalId) return

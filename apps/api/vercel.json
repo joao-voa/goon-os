@@ -13,5 +13,15 @@
       "source": "/(.*)",
       "destination": "/api"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/integrations/mentoria/cron/transcripts",
+      "schedule": "0 16 * * *"
+    },
+    {
+      "path": "/api/integrations/mentoria/cron/transcripts",
+      "schedule": "0 1 * * *"
+    }
   ]
 }
