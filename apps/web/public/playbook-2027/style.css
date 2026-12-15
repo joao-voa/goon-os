@@ -58,3 +58,8 @@
 .panorama-bridge-box .button{margin-top:.65rem;white-space:normal}
 .panorama-bridge-box p.panorama-highlight{color:#ffe36a;font-size:clamp(1.125rem,1.55vw,1.27rem);line-height:1.42;margin:.72rem 0 .8rem;max-width:56ch}
 .panorama-bridge-box .panorama-action{color:#ffe36a;font-size:clamp(1.08rem,1.5vw,1.22rem);line-height:1.4}
+
+/* títulos: espaçamento menos apertado para as palavras não se emendarem */
+.hero h1{letter-spacing:-.035em;line-height:.98;word-spacing:.04em}
+h2{letter-spacing:-.03em;line-height:1.02}
+h3{letter-spacing:-.02em}
