@@ -15,6 +15,10 @@ const nextConfig: NextConfig = {
       { source: '/consultoria', destination: '/advisor', permanent: false },
     ]
   },
+  // Playbook GOON 2027: página estática (feita no ChatGPT) servida de /public/playbook-2027
+  async rewrites() {
+    return [{ source: '/playbook-2027', destination: '/playbook-2027/index.html' }]
+  },
 }
 
 export default nextConfig
