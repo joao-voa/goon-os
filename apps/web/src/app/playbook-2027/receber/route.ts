@@ -1,7 +1,7 @@
 // Cadastro do Playbook GOON 2027 (página estática em /public/playbook-2027): grava o lead no CRM
-// pelo cadastro público do GOON OS e libera o ZIP (PDF + planilha) na hora.
+// pelo cadastro público do GOON OS e leva à página de obrigado, com o PDF e a planilha para baixar.
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'
-const KIT = '/playbook-2027/arquivos/f414623d598f9010/GOON_Playbook_e_Planilha_2027.zip'
+const KIT = '/playbook-2027/arquivos/f414623d598f9010/obrigado.html'
 
 function page(text: string, status: number) {
   return new Response(
