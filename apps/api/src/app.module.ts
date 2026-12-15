@@ -24,6 +24,7 @@ import { AuditModule } from './modules/audit/audit.module'
 import { MentorshipModule } from './modules/mentorship/mentorship.module'
 import { PortalModule } from './modules/portal/portal.module'
 import { EventsModule } from './modules/events/events.module'
+import { GptModule } from './modules/gpt/gpt.module'
 
 @Module({
   imports: [
@@ -51,6 +52,7 @@ import { EventsModule } from './modules/events/events.module'
     MentorshipModule,
     PortalModule,
     EventsModule,
+    GptModule,
   ],
   controllers: [AppController],
 })

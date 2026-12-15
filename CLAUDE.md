@@ -271,6 +271,12 @@ Vercel = 4,5MB; body limit subido pra 5MB). Aba **Contratos** tem visão "Por Cl
 - **Toda tabela de valores tem totalizador embaixo** (pedido do João): soma da lista inteira filtrada, não só da página.
   Entradas/Saídas: `totals { value, paid, open }` no `findAll` + `<tfoot>`.
 
+### GPT personalizado (ChatGPT Actions)
+- `apps/api/src/modules/gpt`: só leitura, header `X-API-Key` = `GPT_API_KEY` (Vercel goon-os-api). Sem a variável, 401.
+- Endpoints `/api/gpt/`: resumo, vendas, fluxo, entradas, saidas, clientes, crm, onboarding. Especificação pública em
+  `/api/gpt/openapi.json` (importar no GPT). Sem CPF/CNPJ/e-mail/telefone; e-mail digitado em campo de nome vira "(e-mail oculto)".
+- Mesmos cortes das telas: repasse do Giulliano fora das saídas; atrasados iguais ao fluxo de caixa (sem standby/carteira).
+
 ## 6. Endpoints úteis
 
 - `GET /api/crm/pipeline` — leads do kanban (ordenados por `kanbanOrder`).
