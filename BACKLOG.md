@@ -20,3 +20,10 @@
 - Pré-requisitos: conta PJ com Nome/CNPJ/Razão social em Configurações > Informações; CPF e nascimento do Giulliano.
   Confirmar se o plano libera e como criar o requisito (testar na API antes).
 
+## Domínio próprio para os formulários (pedido em 16/12/2026, aguardando o João)
+- Hoje os formulários (/hotseat, /advisor, /tiktok, /material, /masterclass) ficam em goon-os-web.vercel.app; apagando o
+  caminho, a pessoa cai no login do GOON OS.
+- Plano: subdomínio (sugestão eventos.goon-global.com) apontado para o projeto goon-os-web (CNAME na Vercel) + regra
+  por host no web: nesse domínio só as páginas públicas; "/" redireciona para o site ou Instagram da GOON. Links antigos seguem.
+- Falta: nome do subdomínio, quem administra o DNS do goon-global.com, e destino do "/" (site ou Instagram).
+
