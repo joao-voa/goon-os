@@ -190,6 +190,9 @@ Vercel = 4,5MB; body limit subido pra 5MB). Aba **Contratos** tem visão "Por Cl
 - Mentoria: GE individual+grupo, GI só grupo, TTS/AURA individual.
 
 ### Acesso
+- **Trava de login** (`auth.service.ts`): conta os 401 de `POST /api/auth/login` que a auditoria grava. 5 erros no mesmo
+  e-mail (desde o último acerto) ou 20 do mesmo IP em 15 min = HTTP 429 por 15 min. Usuário com `isActive=false` não
+  entra e perde o acesso na hora (o `JwtStrategy.validate` confere `isActive` a cada request).
 - Rota bloqueada por `allowedModules` (JSON no User). Ex: usuário só-CRM =
   `allowedModules: ["/crm"]`, role `comercial`. Senha padrão nova conta: `aura360`
   (troca no 1º login) salvo se definida explícita.

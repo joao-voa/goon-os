@@ -16,8 +16,9 @@ export class AuthController {
   constructor(private authService: AuthService) {}
 
   @Post('login')
-  login(@Body() dto: LoginDto) {
-    return this.authService.login(dto.email, dto.password)
+  login(@Body() dto: LoginDto, @Request() req: any) {
+    const ip = (req.headers['x-forwarded-for'] || req.ip || '').toString().split(',')[0].trim() || null
+    return this.authService.login(dto.email, dto.password, ip)
   }
 
   @UseGuards(JwtAuthGuard)
