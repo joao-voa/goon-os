@@ -6,7 +6,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'
 const NEON = '#C7F900'
 const sans = 'var(--font-sans)', disp = 'var(--font-display)'
 // Hotseat com o Giulliano Puga. Data e horário: preencher WHEN quando definidos (aparece no selo do topo).
-const WHEN = ''
+const WHEN = '16/12 · 20h30'
 const EVENT_NAME = `HOTSEAT · Giulliano Puga${WHEN ? ` · ${WHEN}` : ''}`
 
 const REVENUE_OPTIONS: { label: string; value: string }[] = [
