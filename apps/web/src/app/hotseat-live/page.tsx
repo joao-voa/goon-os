@@ -102,7 +102,7 @@ export default function HotseatLivePage() {
       <div style={{ maxWidth: 1000, margin: '0 auto', padding: '28px 20px 60px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 28, alignItems: 'start' }}>
         <div className="hs-poster">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/hotseat-live-v2.jpg" alt="HOTSEAT · quarta-feira 23/12 às 20h · Pedro Sallun, sócio da implayhub · estratégias para alavancar seu live commerce" style={{ width: '100%', height: 'auto', borderRadius: 16, border: '1px solid #1c1c22', display: 'block' }} />
+          <img src="/hotseat-live-v2.jpg" alt="HOTSEAT · quarta-feira 23/12 às 20h · Pedro Sallun, sócio da Implay · estratégias para alavancar seu live commerce" style={{ width: '100%', height: 'auto', borderRadius: 16, border: '1px solid #1c1c22', display: 'block' }} />
         </div>
 
         <div>
@@ -124,7 +124,7 @@ export default function HotseatLivePage() {
                 </div>
                 <h1 style={{ fontFamily: disp, fontSize: 27, fontWeight: 800, letterSpacing: '-0.02em', margin: 0, lineHeight: 1.1 }}>Hotseat com Pedro Sallun: suas dúvidas sobre live commerce</h1>
                 <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: 14.5, lineHeight: 1.55, marginTop: 10 }}>
-                  Com <b style={{ color: '#fff' }}>Pedro Sallun</b>, sócio da <b style={{ color: '#fff' }}>implayhub</b>. Responda em menos de 3 minutos. As dúvidas mais específicas entram na condução do hotseat.
+                  Com <b style={{ color: '#fff' }}>Pedro Sallun</b>, sócio da <b style={{ color: '#fff' }}>Implay</b>. Responda em menos de 3 minutos. As dúvidas mais específicas entram na condução do hotseat.
                 </p>
               </div>
 
