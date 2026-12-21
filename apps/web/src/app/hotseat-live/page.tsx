@@ -102,7 +102,7 @@ export default function HotseatLivePage() {
       <div style={{ maxWidth: 1000, margin: '0 auto', padding: '28px 20px 60px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 28, alignItems: 'start' }}>
         <div className="hs-poster">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/hotseat-live.jpg" alt="HOTSEAT · quarta-feira 23/12 às 20h · Pedro Sallun, sócio da implayhub · estratégias para alavancar seu live commerce" style={{ width: '100%', height: 'auto', borderRadius: 16, border: '1px solid #1c1c22', display: 'block' }} />
+          <img src="/hotseat-live-v2.jpg" alt="HOTSEAT · quarta-feira 23/12 às 20h · Pedro Sallun, sócio da implayhub · estratégias para alavancar seu live commerce" style={{ width: '100%', height: 'auto', borderRadius: 16, border: '1px solid #1c1c22', display: 'block' }} />
         </div>
 
         <div>
