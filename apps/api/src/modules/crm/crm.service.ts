@@ -1481,7 +1481,25 @@ export class CrmService {
     // dedup
     let existing = null as null | { id: string; companyName: string; leadStage: string | null; leadNotes: string | null; leadSource: string | null; segment: string | null; estimatedRevenue: string | null }
     if (email) existing = await this.prisma.client.findFirst({ where: { email }, select: { id: true, companyName: true, leadStage: true, leadNotes: true, leadSource: true, segment: true, estimatedRevenue: true } })
-    if (!existing && whatsapp) existing = await this.prisma.client.findFirst({ where: { whatsapp }, select: { id: true, companyName: true, leadStage: true, leadNotes: true, leadSource: true, segment: true, estimatedRevenue: true } })
+    if (!existing && whatsapp) {
+      // telefone em qualquer formato: compara DDD + 8 últimos dígitos (o WhatsApp às vezes vem sem o 9)
+      const key = (raw: string | null | undefined) => {
+        let d = (raw ?? '').replace(/\D/g, '')
+        if (d.startsWith('55') && d.length >= 12) d = d.slice(2)
+        return d.length === 10 || d.length === 11 ? d.slice(0, 2) + d.slice(-8) : d
+      }
+      const k = key(whatsapp)
+      if (k.length >= 10) {
+        const last4 = k.slice(-4)
+        const cands = await this.prisma.client.findMany({
+          where: { OR: [{ whatsapp: { contains: last4 } }, { phone: { contains: last4 } }] },
+          select: { id: true, companyName: true, leadStage: true, leadNotes: true, leadSource: true, segment: true, estimatedRevenue: true, whatsapp: true, phone: true },
+          orderBy: { updatedAt: 'desc' },
+        })
+        const hit = cands.find(c => key(c.whatsapp) === k || key(c.phone) === k)
+        if (hit) existing = hit
+      }
+    }
 
     if (existing) {
       await this.prisma.client.update({
