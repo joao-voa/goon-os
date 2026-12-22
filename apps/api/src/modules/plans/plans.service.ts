@@ -254,7 +254,9 @@ export class PlansService {
 
     for (const m of mentors) {
       const planValue = Number(m.plan.value)
-      const totalPayments = m.plan.payments.reduce((s, p) => s + Number(p.value), 0)
+      // fatia de cada parcela = parcela × (split / valor do plano). Antes dividia pela soma de TODAS as parcelas,
+      // inclusive canceladas e as de renovação TTS, e o repasse de cada parcela saía menor que o devido.
+      const totalPayments = planValue > 0 ? planValue : m.plan.payments.filter(p => p.status !== 'CANCELLED').reduce((s, p) => s + Number(p.value), 0)
       const mentorValue = Number(m.value)
 
       const monthlyBreakdown: Record<string, number> = {}
@@ -313,7 +315,7 @@ export class PlansService {
       const giullianoValue = planValue - assignedTotal
       if (giullianoValue <= 0) continue
 
-      const totalPayments = plan.payments.reduce((s, p) => s + Number(p.value), 0)
+      const totalPayments = planValue > 0 ? planValue : plan.payments.filter(p => p.status !== 'CANCELLED').reduce((s, p) => s + Number(p.value), 0)
       const monthlyBreakdown: Record<string, number> = {}
       const monthlyExpected: Record<string, number> = {}
       for (const pay of plan.payments) {
@@ -409,7 +411,7 @@ export class PlansService {
     })
 
     if (payments.length > 0) {
-      const totalPayments = payments.reduce((s, p) => s + Number(p.value), 0)
+      const totalPayments = payments.filter(p => p.status !== 'CANCELLED').reduce((s, p) => s + Number(p.value), 0)
       const TAX_RATE = 0.06
       const mentorLiquid = dto.value * (1 - TAX_RATE)
 

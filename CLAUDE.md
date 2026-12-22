@@ -139,6 +139,11 @@ MENTORIA (renomeadas pra Giulliano). Despesas comuns: **não são mais descontad
 Regra do que ela recebeu: **parcela que o cliente pagou (antes de 01/10) = repasse pago a ela;
 parcela que o cliente não pagou = ela não recebe** (fatia vai pro Giulliano). Conta corrente dela zerada.
 
+### Repasse por parcela no fluxo dos sócios (corrigido 22/12/2026)
+- `plans.service.getAllMentors`: fatia de cada parcela = parcela × (valor do split / valor do plano). Antes dividia pela
+  soma de todas as parcelas, inclusive canceladas e as de renovação TTS, e o repasse saía menor (StartCBO R$ 100,71 em
+  vez de R$ 470; ARY NARAH e Barrière R$ 402,86 e R$ 805,71 em vez de R$ 470 e R$ 940). Bate com as despesas MENTORIA.
+
 ### Carteira de cobrança (churn) — códigos de parcela
 - **98/98** = parcela **futura** de cliente em churn.
 - **99/99** = parcela **antiga não paga**.
