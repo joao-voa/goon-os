@@ -12,7 +12,7 @@ import { OWNER_EMAIL, canSeeSales } from '@/lib/constants'
 import { apiFetch } from '@/lib/api'
 import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, Building2, Package, FileText, DollarSign, AlertTriangle, GitBranch, Users } from 'lucide-react'
+import { LayoutDashboard, Building2, FileText, DollarSign, AlertTriangle, GitBranch, Users } from 'lucide-react'
 
 // ---- useKeepAlive ----
 function useKeepAlive() {
@@ -28,7 +28,7 @@ const BOTTOM_NAV = [
   { href: '/dashboard',  label: 'Home',    Icon: LayoutDashboard },
   { href: '/crm',        label: 'CRM',     Icon: Users },
   { href: '/clients',    label: 'Clientes', Icon: Building2 },
-  { href: '/products',   label: 'Progr.',  Icon: Package },
+  { href: '/onboarding', label: 'Onb.',    Icon: GitBranch },
   { href: '/contracts',  label: 'Contr.',  Icon: FileText },
   { href: '/payments',   label: 'Financ.', Icon: DollarSign },
   { href: '/pendencies', label: 'Pend.',   Icon: AlertTriangle },

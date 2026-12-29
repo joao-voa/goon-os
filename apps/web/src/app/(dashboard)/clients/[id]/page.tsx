@@ -1107,7 +1107,6 @@ export default function ClientDetailPage() {
           <span className={statusClass(client.status)}>{statusLabel(client.status)}</span>
           {productCode && (
             <span
-              onClick={() => router.push(`/products/${activePlan?.product?.id ?? ''}`)}
               style={{
                 display: 'inline-flex', alignItems: 'center', padding: '2px 10px',
                 background: productColor, color: 'white', border: '1px solid #e2e8f0',
