@@ -376,7 +376,6 @@ function ClientCard({ client, onClick }: { client: Client; onClick: () => void }
           <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: 14, color: 'black' }}>{client.companyName}</div>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: '#555', marginTop: 2 }}>{client.responsible}</div>
         </div>
-        {statusBadge(client.status)}
       </div>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 8 }}>
         {productBadge(client.plans)}
@@ -597,10 +596,6 @@ export default function ClientsPage() {
                 <th style={{ cursor: 'pointer' }} onClick={() => toggleSort('responsible')}>Responsável {sortField === 'responsible' ? (sortDir === 'asc' ? '▲' : '▼') : ''}</th>
                 <th>Produto</th>
                 <th style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>Vencimento</th>
-                <th style={{ textAlign: 'center', width: 70, cursor: 'pointer' }} onClick={() => toggleSort('hasContract')}>Contrato {sortField === 'hasContract' ? (sortDir === 'asc' ? '▲' : '▼') : ''}</th>
-                <th style={{ textAlign: 'center', width: 70, cursor: 'pointer' }} onClick={() => toggleSort('hasBilling')}>Boleto {sortField === 'hasBilling' ? (sortDir === 'asc' ? '▲' : '▼') : ''}</th>
-                <th style={{ textAlign: 'center', width: 60, cursor: 'pointer' }} onClick={() => toggleSort('isClientActive')}>Ativo {sortField === 'isClientActive' ? (sortDir === 'asc' ? '▲' : '▼') : ''}</th>
-                <th style={{ cursor: 'pointer' }} onClick={() => toggleSort('status')}>Status {sortField === 'status' ? (sortDir === 'asc' ? '▲' : '▼') : ''}</th>
                 <th style={{ width: 80 }}>Ações</th>
               </tr>
             </thead>
@@ -626,31 +621,6 @@ export default function ClientsPage() {
                       return <span style={{ color, fontWeight: 700 }}>{days < 0 ? 'Vencido' : end.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</span>
                     })()}
                   </td>
-                  <td style={{ textAlign: 'center' }}>
-                    <input type="checkbox" checked={client.hasContract} onChange={async () => {
-                      try {
-                        await apiFetch(`/api/clients/${client.id}`, { method: 'PUT', body: JSON.stringify({ hasContract: !client.hasContract }) })
-                        fetchClients()
-                      } catch { toast.error('Erro ao atualizar') }
-                    }} style={{ width: 18, height: 18, cursor: 'pointer', accentColor: '#006600' }} />
-                  </td>
-                  <td style={{ textAlign: 'center' }}>
-                    <input type="checkbox" checked={client.hasBilling} onChange={async () => {
-                      try {
-                        await apiFetch(`/api/clients/${client.id}`, { method: 'PUT', body: JSON.stringify({ hasBilling: !client.hasBilling }) })
-                        fetchClients()
-                      } catch { toast.error('Erro ao atualizar') }
-                    }} style={{ width: 18, height: 18, cursor: 'pointer', accentColor: '#006600' }} />
-                  </td>
-                  <td style={{ textAlign: 'center' }}>
-                    <input type="checkbox" checked={client.isClientActive} onChange={async () => {
-                      try {
-                        await apiFetch(`/api/clients/${client.id}`, { method: 'PUT', body: JSON.stringify({ isClientActive: !client.isClientActive }) })
-                        fetchClients()
-                      } catch { toast.error('Erro ao atualizar') }
-                    }} style={{ width: 18, height: 18, cursor: 'pointer', accentColor: '#006600' }} />
-                  </td>
-                  <td onClick={() => router.push(`/clients/${client.id}`)}>{statusBadge(client.status)}</td>
                   <td>
                     {client.status !== 'INACTIVE' && (
                       <button
